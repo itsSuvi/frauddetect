@@ -33,35 +33,45 @@ import {
   generateNewFraudTransaction,
   type Transaction,
 } from "@/lib/mock-data";
+import { useTransactions } from "@/hooks/useTransactions";
 import { formatCurrency, getRiskBgColor } from "@/lib/utils";
 
 export default function DashboardPage() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const { transactions, isLoading, triggerSimulation } = useTransactions();
   const [volumeData, setVolumeData] = useState(generateTransactionVolumeData());
   const [riskDist] = useState(generateRiskDistribution());
   const [hourlyData] = useState(generateHourlyActivity());
-  const [totalTxns, setTotalTxns] = useState(0);
-  const [fraudAlerts, setFraudAlerts] = useState(0);
-  const [avgRisk, setAvgRisk] = useState(0);
-  const [flaggedAccounts, setFlaggedAccounts] = useState(0);
+  
+  const [metrics, setMetrics] = useState([
+    { label: "Total Transactions", value: "0", change: "+0%", isPositive: true, icon: Activity, gradient: "from-blue-500/20 to-cyan-500/20", iconColor: "text-blue-400" },
+    { label: "Fraud Alerts", value: "0", change: "+0%", isPositive: false, icon: ShieldAlert, gradient: "from-red-500/20 to-orange-500/20", iconColor: "text-red-400" },
+    { label: "Avg Risk Score", value: "0", change: "+0%", isPositive: true, icon: TrendingUp, gradient: "from-purple-500/20 to-pink-500/20", iconColor: "text-purple-400" },
+    { label: "Flagged Accounts", value: "0", change: "+0%", icon: Users, gradient: "from-amber-500/20 to-yellow-500/20", iconColor: "text-amber-400" },
+  ]);
+
   const [isSimulating, setIsSimulating] = useState(false);
 
   useEffect(() => {
-    const txns = generateTransactions();
-    setTransactions(txns);
-    setTotalTxns(txns.length);
-    setFraudAlerts(txns.filter((t) => t.status === "Fraud").length);
-    setAvgRisk(Math.round(txns.reduce((acc, t) => acc + t.riskScore, 0) / txns.length));
-    setFlaggedAccounts(
-      new Set(
-        txns
-          .filter((t) => t.riskScore > 70)
-          .flatMap((t) => [t.senderAccount, t.receiverAccount])
-      ).size
-    );
-  }, []);
+    if (transactions.length === 0) return;
 
-  // Simulate real-time updates
+    const totalTxns = transactions.length;
+    const fraudAlerts = transactions.filter((t) => t.status === "Fraud").length;
+    const avgRisk = Math.round(transactions.reduce((acc, t) => acc + t.riskScore, 0) / transactions.length);
+    const flaggedAccounts = new Set(
+      transactions
+        .filter((t) => t.riskScore > 70)
+        .flatMap((t) => [t.senderAccount, t.receiverAccount])
+    ).size;
+
+    setMetrics([
+      { label: "Total Transactions", value: totalTxns.toLocaleString(), change: "+12.5%", isPositive: true, icon: Activity, gradient: "from-blue-500/20 to-cyan-500/20", iconColor: "text-blue-400" },
+      { label: "Fraud Alerts", value: fraudAlerts.toString(), change: "+3.2%", isPositive: false, icon: ShieldAlert, gradient: "from-red-500/20 to-orange-500/20", iconColor: "text-red-400" },
+      { label: "Avg Risk Score", value: avgRisk.toString(), change: "-2.1%", isPositive: true, icon: TrendingUp, gradient: "from-purple-500/20 to-pink-500/20", iconColor: "text-purple-400" },
+      { label: "Flagged Accounts", value: flaggedAccounts.toString(), change: "+1", isPositive: false, icon: Users, gradient: "from-amber-500/20 to-yellow-500/20", iconColor: "text-amber-400" },
+    ]);
+  }, [transactions]);
+
+  // Simulate real-time updates for volume chart
   useEffect(() => {
     const interval = setInterval(() => {
       setVolumeData(generateTransactionVolumeData());
@@ -69,54 +79,11 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const simulateFraud = useCallback(() => {
+  const simulateFraud = async () => {
     setIsSimulating(true);
-    const newTxn = generateNewFraudTransaction();
-    setTransactions((prev) => [newTxn, ...prev]);
-    setTotalTxns((prev) => prev + 1);
-    setFraudAlerts((prev) => prev + 1);
-    setAvgRisk((prev) => Math.min(100, prev + 2));
-    setTimeout(() => setIsSimulating(false), 2000);
-  }, []);
-
-  const metrics = [
-    {
-      label: "Total Transactions",
-      value: totalTxns.toLocaleString(),
-      change: "+12.5%",
-      isPositive: true,
-      icon: Activity,
-      gradient: "from-blue-500/20 to-cyan-500/20",
-      iconColor: "text-blue-400",
-    },
-    {
-      label: "Fraud Alerts",
-      value: fraudAlerts.toString(),
-      change: "+3.2%",
-      isPositive: false,
-      icon: ShieldAlert,
-      gradient: "from-red-500/20 to-orange-500/20",
-      iconColor: "text-red-400",
-    },
-    {
-      label: "Avg Risk Score",
-      value: avgRisk.toString(),
-      change: "-2.1%",
-      isPositive: true,
-      icon: TrendingUp,
-      gradient: "from-purple-500/20 to-pink-500/20",
-      iconColor: "text-purple-400",
-    },
-    {
-      label: "Flagged Accounts",
-      value: flaggedAccounts.toString(),
-      change: "+1",
-      isPositive: false,
-      icon: Users,
-      gradient: "from-amber-500/20 to-yellow-500/20",
-      iconColor: "text-amber-400",
-    },
-  ];
+    await triggerSimulation();
+    setTimeout(() => setIsSimulating(false), 1500);
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -164,19 +131,21 @@ export default function DashboardPage() {
               >
                 <metric.icon className={`w-5 h-5 ${metric.iconColor}`} />
               </div>
-              <div
-                className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${metric.isPositive
-                  ? "text-emerald-400 bg-emerald-500/10"
-                  : "text-red-400 bg-red-500/10"
-                  }`}
-              >
-                {metric.isPositive ? (
-                  <ArrowUpRight className="w-3 h-3" />
-                ) : (
-                  <ArrowDownRight className="w-3 h-3" />
-                )}
-                {metric.change}
-              </div>
+              {metric.change && (
+                <div
+                  className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${metric.isPositive
+                    ? "text-emerald-400 bg-emerald-500/10"
+                    : "text-red-400 bg-red-500/10"
+                    }`}
+                >
+                  {metric.isPositive ? (
+                    <ArrowUpRight className="w-3 h-3" />
+                  ) : (
+                    <ArrowDownRight className="w-3 h-3" />
+                  )}
+                  {metric.change}
+                </div>
+              )}
             </div>
             <div className="mt-4">
               <p className="text-2xl font-bold text-white counter-animate">

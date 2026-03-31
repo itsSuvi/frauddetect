@@ -1,3 +1,10 @@
+export interface FraudDNA {
+    pattern: string;
+    score: number;
+    features: string[];
+    hash: string;
+}
+
 export interface Transaction {
     id: string;
     sender: string;
@@ -12,6 +19,15 @@ export interface Transaction {
     flagReasons: string[];
     aiExplanation: string;
     suggestedAction: string;
+    verified_signature_id?: string;
+    // Data-driven fields (PaySim model)
+    type?: "TRANSFER" | "CASH_OUT" | "CASH_IN" | "PAYMENT" | "DEBIT";
+    oldbalanceOrg?: number;
+    newbalanceOrig?: number;
+    oldbalanceDest?: number;
+    newbalanceDest?: number;
+    fraudDNA?: FraudDNA;
+    datasetMatch?: string; // "PaySim Dataset" / "Rule Engine" / "PaySim Dataset (Cleared)"
 }
 
 export interface NetworkNode {
@@ -95,6 +111,25 @@ const suggestedActions = [
     "Block the transaction and notify the sender's bank. Initiate cross-institution alert protocol.",
 ];
 
+const fraudDNAPatterns = [
+    {
+        pattern: "Layering Attack",
+        features: ["High Frequency", "Multiple Accounts", "Rapid Transfers"],
+    },
+    {
+        pattern: "Circular Flow",
+        features: ["Self-Returning Funds", "Intermediary Buffers", "Coordinated Timing"],
+    },
+    {
+        pattern: "Structuring (Smurfing)",
+        features: ["Sub-threshold Amounts", "Geographic Dispersion", "Velocity Spike"],
+    },
+    {
+        pattern: "Account Takeover",
+        features: ["New Device Login", "Immediate Withdrawal", "Changed Credentials"],
+    },
+];
+
 function generateTimestamp(daysAgo: number, hoursVariance: number): string {
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
@@ -115,6 +150,18 @@ function generateMockHash(): string {
     return hash;
 }
 
+function generateFraudDNA(riskScore: number): FraudDNA | undefined {
+    if (riskScore < 40) return undefined;
+
+    const patternData = fraudDNAPatterns[Math.floor(Math.random() * fraudDNAPatterns.length)];
+    return {
+        pattern: patternData.pattern,
+        score: riskScore,
+        features: patternData.features,
+        hash: generateMockHash(),
+    };
+}
+
 export function generateTransactions(): Transaction[] {
     const transactions: Transaction[] = [];
 
@@ -125,6 +172,7 @@ export function generateTransactions(): Transaction[] {
         while (receiverIdx === senderIdx)
             receiverIdx = Math.floor(Math.random() * accountNames.length);
 
+        const riskScore = Math.floor(Math.random() * 35);
         transactions.push({
             id: `TXN-${String(1000 + i).padStart(6, "0")}`,
             sender: accountNames[senderIdx],
@@ -132,13 +180,14 @@ export function generateTransactions(): Transaction[] {
             receiver: accountNames[receiverIdx],
             receiverAccount: accountIds[receiverIdx],
             amount: Math.floor(Math.random() * 5000) + 100,
-            riskScore: Math.floor(Math.random() * 35),
+            riskScore,
             status: "Normal",
             timestamp: generateTimestamp(Math.floor(Math.random() * 7), 24),
             category: "Standard Transfer",
             flagReasons: [],
             aiExplanation: "No anomalies detected. Transaction within normal parameters.",
             suggestedAction: "No action required.",
+            fraudDNA: generateFraudDNA(riskScore),
         });
     }
 
@@ -171,6 +220,7 @@ export function generateTransactions(): Transaction[] {
                 ),
             aiExplanation: aiExplanations[Math.floor(Math.random() * aiExplanations.length)],
             suggestedAction: suggestedActions[Math.floor(Math.random() * suggestedActions.length)],
+            fraudDNA: generateFraudDNA(riskScore),
         });
     }
 
@@ -196,6 +246,7 @@ export function generateTransactions(): Transaction[] {
             ],
             aiExplanation: aiExplanations[0],
             suggestedAction: suggestedActions[0],
+            fraudDNA: generateFraudDNA(92),
         },
         {
             id: "TXN-003002",
@@ -215,6 +266,7 @@ export function generateTransactions(): Transaction[] {
             ],
             aiExplanation: aiExplanations[5],
             suggestedAction: suggestedActions[5],
+            fraudDNA: generateFraudDNA(88),
         },
         {
             id: "TXN-003003",
@@ -234,6 +286,7 @@ export function generateTransactions(): Transaction[] {
             ],
             aiExplanation: aiExplanations[0],
             suggestedAction: suggestedActions[0],
+            fraudDNA: generateFraudDNA(95),
         }
     );
 
@@ -244,6 +297,7 @@ export function generateTransactions(): Transaction[] {
         while (receiverIdx === senderIdx)
             receiverIdx = Math.floor(Math.random() * 5);
 
+        const riskScore = Math.floor(Math.random() * 15) + 80;
         transactions.push({
             id: `TXN-${String(4000 + i).padStart(6, "0")}`,
             sender: accountNames[senderIdx],
@@ -251,7 +305,7 @@ export function generateTransactions(): Transaction[] {
             receiver: accountNames[receiverIdx],
             receiverAccount: accountIds[receiverIdx],
             amount: Math.floor(Math.random() * 80000) + 20000,
-            riskScore: Math.floor(Math.random() * 15) + 80,
+            riskScore,
             status: "Fraud",
             timestamp: generateTimestamp(Math.floor(Math.random() * 2), 6),
             category: "High-Risk Cluster",
@@ -265,6 +319,7 @@ export function generateTransactions(): Transaction[] {
                 ),
             aiExplanation: aiExplanations[Math.floor(Math.random() * aiExplanations.length)],
             suggestedAction: suggestedActions[Math.floor(Math.random() * suggestedActions.length)],
+            fraudDNA: generateFraudDNA(riskScore),
         });
     }
 
@@ -373,6 +428,7 @@ export function generateNewFraudTransaction(): Transaction {
     while (receiverIdx === senderIdx)
         receiverIdx = Math.floor(Math.random() * 5);
 
+    const riskScore = Math.floor(Math.random() * 15) + 85;
     return {
         id: `TXN-${String(5000 + Math.floor(Math.random() * 1000)).padStart(6, "0")}`,
         sender: accountNames[senderIdx],
@@ -380,7 +436,7 @@ export function generateNewFraudTransaction(): Transaction {
         receiver: accountNames[receiverIdx],
         receiverAccount: accountIds[receiverIdx],
         amount: Math.floor(Math.random() * 100000) + 25000,
-        riskScore: Math.floor(Math.random() * 15) + 85,
+        riskScore,
         status: "Fraud",
         timestamp: new Date().toISOString(),
         category: "Simulated Fraud",
@@ -393,6 +449,7 @@ export function generateNewFraudTransaction(): Transaction {
             "🚨 SIMULATED FRAUD ALERT: This transaction was injected to demonstrate real-time fraud detection capabilities. In a production system, this would trigger immediate account freezing and compliance notifications. The AI engine detected anomalous patterns consistent with money laundering typologies.",
         suggestedAction:
             "Immediately freeze all connected accounts. Initiate SAR filing and notify law enforcement coordination desk. Priority: CRITICAL.",
+        fraudDNA: generateFraudDNA(riskScore),
     };
 }
 

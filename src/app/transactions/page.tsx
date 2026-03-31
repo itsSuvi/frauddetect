@@ -11,25 +11,19 @@ import {
     Zap,
 } from "lucide-react";
 import { cn, formatCurrency, formatDate, getRiskBgColor, getStatusColor } from "@/lib/utils";
-import {
-    generateTransactions,
-    generateNewFraudTransaction,
-    type Transaction,
-} from "@/lib/mock-data";
+import { type Transaction } from "@/lib/mock-data";
+import { useTransactions } from "@/hooks/useTransactions";
 import FraudDetailsPanel from "@/components/fraud-details-panel";
+import ManualInputForm from "@/components/manual-input-form";
 
 export default function TransactionsPage() {
-    const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const { transactions, injectScenario, refreshTransactions } = useTransactions();
     const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [showHighRiskOnly, setShowHighRiskOnly] = useState(false);
     const [statusFilter, setStatusFilter] = useState<string>("All");
-    const [isSimulating, setIsSimulating] = useState(false);
-
-    useEffect(() => {
-        setTransactions(generateTransactions());
-    }, []);
+    const [isInjecting, setIsInjecting] = useState(false);
 
     useEffect(() => {
         let filtered = [...transactions];
@@ -57,11 +51,10 @@ export default function TransactionsPage() {
         setFilteredTransactions(filtered);
     }, [transactions, searchQuery, showHighRiskOnly, statusFilter]);
 
-    const simulateFraud = () => {
-        setIsSimulating(true);
-        const newTxn = generateNewFraudTransaction();
-        setTransactions((prev) => [newTxn, ...prev]);
-        setTimeout(() => setIsSimulating(false), 2000);
+    const handleInject = async () => {
+        setIsInjecting(true);
+        await injectScenario();
+        setTimeout(() => setIsInjecting(false), 1200);
     };
 
     const statusCounts = {
@@ -72,27 +65,30 @@ export default function TransactionsPage() {
     };
 
     return (
-        <div className="space-y-6 animate-fade-in">
+        <div className="space-y-6 animate-fade-in pb-10">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-white">Transactions</h1>
+                    <h1 className="text-2xl font-bold text-white tracking-tight">Financial Intelligence Monitor</h1>
                     <p className="text-sm text-slate-400 mt-1">
-                        Monitor and analyze transaction activity
+                        Live adversarial analysis and real-time fraud detection
                     </p>
                 </div>
                 <button
-                    onClick={simulateFraud}
-                    disabled={isSimulating}
-                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 ${isSimulating
-                            ? "bg-red-500/20 text-red-300 cursor-not-allowed"
-                            : "bg-gradient-to-r from-red-500 to-orange-500 text-white hover:shadow-lg hover:shadow-red-500/25 hover:scale-105 active:scale-95"
+                    onClick={handleInject}
+                    disabled={isInjecting}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 ${isInjecting
+                            ? "bg-orange-500/10 text-orange-300 cursor-not-allowed"
+                            : "bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:shadow-lg hover:shadow-orange-500/25 hover:scale-105 active:scale-95"
                         }`}
                 >
                     <Zap className="w-4 h-4" />
-                    {isSimulating ? "Injecting..." : "Simulate Fraud"}
+                    {isInjecting ? "Injecting..." : "🔥 Inject Test Scenario"}
                 </button>
             </div>
+
+            {/* Manual Input Form */}
+            <ManualInputForm onSuccess={refreshTransactions} />
 
             {/* Filters */}
             <div className="glass-card p-4">
@@ -146,20 +142,13 @@ export default function TransactionsPage() {
                 </div>
             </div>
 
-            {/* Results count */}
-            <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-500">
-                    Showing {filteredTransactions.length} of {transactions.length} transactions
-                </p>
-            </div>
-
             {/* Table */}
             <div className="glass-card overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
                             <tr className="border-b border-white/5">
-                                {["Transaction ID", "Sender", "Receiver", "Amount", "Risk Score", "Status", "Time", ""].map(
+                                {["Transaction ID", "Sender", "Receiver", "Type", "Amount", "Risk Score", "Status", "Time", ""].map(
                                     (header) => (
                                         <th
                                             key={header}
@@ -182,8 +171,8 @@ export default function TransactionsPage() {
                                     onClick={() => setSelectedTransaction(txn)}
                                     style={{ animationDelay: `${i * 20}ms` }}
                                 >
-                                    <td className="px-4 py-3">
-                                        <span className="text-xs font-mono text-purple-300">
+                                    <td className="px-4 py-4 whitespace-nowrap">
+                                        <span className="text-[11px] font-mono text-slate-300">
                                             {txn.id}
                                         </span>
                                     </td>
@@ -198,6 +187,11 @@ export default function TransactionsPage() {
                                             <p className="text-xs font-medium text-white">{txn.receiver}</p>
                                             <p className="text-[10px] text-slate-500">{txn.receiverAccount}</p>
                                         </div>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <span className="text-[10px] font-bold text-blue-400 uppercase">
+                                            {txn.type || "TRANSFER"}
+                                        </span>
                                     </td>
                                     <td className="px-4 py-3">
                                         <span className="text-xs font-semibold text-white">

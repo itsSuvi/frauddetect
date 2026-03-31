@@ -10,8 +10,10 @@ import {
     Sparkles,
     X,
 } from "lucide-react";
-import { cn, getRiskBgColor, getRiskColor } from "@/lib/utils";
+import { cn, getRiskBgColor, getRiskColor, formatCurrency } from "@/lib/utils";
 import type { Transaction } from "@/lib/mock-data";
+
+import FraudDNAVisualizer from "./fraud-dna-visualizer";
 
 interface FraudDetailsPanelProps {
     transaction: Transaction | null;
@@ -163,7 +165,69 @@ export default function FraudDetailsPanel({
                                 {transaction.status}
                             </span>
                         </div>
+                        {transaction.datasetMatch && (
+                            <div className="mt-2">
+                                <span className={cn(
+                                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border",
+                                    transaction.datasetMatch.includes("Cleared")
+                                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                                        : transaction.datasetMatch === "PaySim Dataset"
+                                            ? "bg-purple-500/10 border-purple-500/20 text-purple-400"
+                                            : "bg-blue-500/10 border-blue-500/20 text-blue-400"
+                                )}>
+                                    <Sparkles className="w-3 h-3" />
+                                    Source: {transaction.datasetMatch}
+                                </span>
+                            </div>
+                        )}
                     </div>
+
+                    {/* Financial Context (PaySim Data) */}
+                    {(transaction.oldbalanceOrg !== undefined || transaction.type) && (
+                        <div className="glass-card p-4 border-blue-500/10">
+                             <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-4">
+                                <Shield className="w-4 h-4 text-blue-400" />
+                                Financial Investigation Context
+                            </h3>
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs text-slate-400">Transaction Type</span>
+                                    {transaction.type && (
+                                        <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold uppercase">
+                                            {transaction.type}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5 text-center">
+                                        <p className="text-[10px] text-slate-500 uppercase mb-1">Balance Before</p>
+                                        <p className="text-sm font-mono text-white">
+                                            {formatCurrency(transaction.oldbalanceOrg || 0)}
+                                        </p>
+                                    </div>
+                                    <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5 text-center">
+                                        <p className="text-[10px] text-slate-500 uppercase mb-1">Balance After</p>
+                                        <p className={`text-sm font-mono ${transaction.newbalanceOrig === 0 ? "text-red-400 font-bold" : "text-white"}`}>
+                                            {formatCurrency(transaction.newbalanceOrig || 0)}
+                                        </p>
+                                    </div>
+                                </div>
+                                {transaction.newbalanceOrig === 0 && transaction.amount > 0 && (
+                                    <div className="flex items-center gap-2 text-[10px] text-red-400 font-medium bg-red-400/5 p-2 rounded border border-red-400/20">
+                                        <AlertTriangle className="w-3 h-3" />
+                                        <span>Critical Evidence: Account wiped to zero after transaction.</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Fraud DNA Fingerprint Section */}
+                    {transaction.fraudDNA && (
+                        <div className="panel-slide">
+                            <FraudDNAVisualizer dna={transaction.fraudDNA} />
+                        </div>
+                    )}
 
                     {/* Risk Score Breakdown */}
                     <div className="glass-card p-4">
@@ -290,6 +354,24 @@ export default function FraudDetailsPanel({
                             ))}
                         </div>
                     </div>
+
+                    {/* Blockchain Verification Layer */}
+                    {transaction.verified_signature_id && (
+                        <div className="glass-card p-4 border-cyan-500/10 bg-cyan-500/[0.02]">
+                            <div className="flex items-center justify-between mb-2">
+                                <h3 className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-1.5">
+                                    <Shield className="w-3 h-3" />
+                                    Blockchain Verification Layer
+                                </h3>
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[8px] font-bold border border-emerald-500/20">
+                                    IMMUTABLE
+                                </span>
+                            </div>
+                            <div className="font-mono text-[9px] text-slate-500 break-all bg-black/20 p-2 rounded border border-white/5 leading-relaxed">
+                                {transaction.verified_signature_id}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </>
