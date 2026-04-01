@@ -164,7 +164,7 @@ export default function TransactionsPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredTransactions.map((txn, i) => (
+                            {filteredTransactions.slice(0, 12).map((txn, i) => (
                                 <tr
                                     key={txn.id}
                                     className="border-b border-white/[0.03] table-row-hover cursor-pointer transition-colors"

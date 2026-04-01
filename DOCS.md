@@ -1,67 +1,84 @@
-# 🛡️ Next-Gen Fraud Detection Platform (Protagonist)
+# 🛡️ Protagonist: Financial Intelligence Engine
 
-## 🌟 Overview
-Protagonist is a high-end, real-time fraud monitoring system. It uses a **Data-Driven Intelligence Brain** to detect sophisticated financial crimes like money laundering, layering, and account takeovers.
-
----
-
-## 🧩 System Architecture: "The Three Pillars"
-
-### 1. The Eyes (Next.js 14 Frontend)
-- **Real-Time Dashboard**: Continuously polls the backend for new transactions.
-- **DNA Visualization**: Renders a unique "Behavioral Fingerprint" for every alert.
-- **Forensic Detail View**: Provides investigators with pre- and post-transaction balance data for evidence.
-
-### 2. The Brain (FastAPI Backend Intelligence)
-The backend doesn't just store data—it **analyzes** it using rules derived from real-world datasets (PaySim & CreditCard Fraud).
-
-**Key Detection Logic:**
-- **Account Wiping**: If an account balance drops to *exactly zero* after a large transfer, it's flagged as potential takeover fraud.
-- **Structured Structuring**: Detects math inconsistencies between the requested amount and the actual balance change.
-- **High-Value Bursts**: Flags transactions that deviate significantly from average volumetric patterns.
-- **Type-Based Filtering**: Prioritizes `TRANSFER` and `CASH_OUT` events, which statistically carry the highest risk.
-
-### 3. The Ledger (Blockchain Integrity Layer)
-- Every high-risk detection is hashed using **SHA-256**.
-- The result is a `verified_signature_id` that is immutable.
-- This creates a tamper-proof audit trail that regulators can use to verify the system's decision-making process.
+Protagonist is a high-end, real-time fraud monitoring platform. It evolves standard rule-based detection into an intelligent, pattern-learning "brain" capable of detecting sophisticated financial crimes like money laundering, layering, and account takeovers.
 
 ---
 
-## 🔄 How the Process Works (End-to-End)
+## 🌟 The 4 Pillars of Architecture
 
-1.  **Trigger**: You click **"Simulate Fraud"** in the UI.
-2.  **Simulation**: The backend (`/simulate`) generates a synthetic transaction, sometimes intentionally injecting a "Fraud Pattern" (like a zero balance).
-3.  **Analysis**: The `detect_fraud` engine runs the new transaction through the Kaggle-derived rules.
-4.  **Scoring**: A cumulative Risk Score (0-100) is calculated based on how many dangerous rules are matched.
-5.  **DNA Generation**: If risk is high, a "Behavioral DNA" object is created, mapping the specific attack pattern (e.g., "Liquidity Drain").
-6.  **Audit**: A blockchain hash is generated for the entire event.
-7.  **Delivery**: The frontend updates instantly, showing the new transaction and all its forensic evidence.
+This platform is structured into four core cryptographic and analytical layers:
+
+### 1. The Detection Layer (AI Rule Engine & PaySim Validation)
+At its core, the backend processes every transaction through forensic rules derived from the Kaggle **PaySim** dataset (synthetic financial mobile money datasets).
+
+**Detection Logic:**
+- **Account Wiping:** Flags transactions where an account balance drops to *exactly zero* after a large transfer.
+- **Protocol Violations:** Prioritizes `TRANSFER` and `CASH_OUT` events, strictly regulating non-standard flow patterns.
+- **Dataset Cross-Referencing:** Every transaction is computationally scored against 48,000 reference rows from the real-world PaySim dataset. If a pattern match > 75% occurs mathematically, it is definitively flagged as Fraud.
+
+### 2. The Explainability Layer (Behavioral Fraud DNA)
+Instead of just returning a arbitrary "risk score", the Python backend generates an 8-byte **Fraud DNA Code** (e.g., `[255, 120, 200...]`) for every flagged transaction. 
+  
+- Each byte represents a specific behavioral intensity (Amount severity, Time anomaly, Velocity, etc.).
+- The system stores these fingerprints in a `DBDNARegistry`. 
+- When an identical DNA fingerprint strikes the system twice, the engine **"remembers"** the attack and auto-names the specific fraud species (e.g., "Liquidity Drain Wipe #001").
+
+### 3. The Intelligence Layer (Live Topology Radar)
+The **Network Graph** is a completely live, physics-based Force Directed Graph powered by `react-force-graph-2d`.
+- **Zero-Refresh Native Polling:** Transactions dynamically map entities in real-time. Nodes drop into the canvas organically without breaking physics coordinate momentum.
+- **Forensic Visualization:** Safe accounts map as Green, Suspicious as Orange, and Confirmed DNA Matches map to pulsating Red nodes.
+- Unveils complex crime rings by visually exposing circular "spiderweb" transfer topologies.
+
+### 4. The Trust Layer (Tamper-Proof Audit Blockchain)
+The most critical feature for financial compliance. Every transaction processed by the engine is mathematically secured on a private blockchain table (`DBAuditChain`).
+
+- **Cryptographic Fingerprinting:** A SHA-256 hash is generated by combining: `Transaction ID + DNA Code + Risk Score + Timestamp + Previous Block Hash`. 
+- **Chained Integrity:** Because each block references the mathematical hash of the previous block, editing historical fraud records instantly breaks the blockchain. 
+- **Verification Engine:** The `GET /audit/verify` endpoint recalculates the whole chain live, proving 100% data immutability.
+
+---
+
+## 🔄 End-to-End Workflow
+
+1. **Injection:** The user triggers **"Inject Test Scenario"** or enters manual parameters.
+2. **Analysis:** The FastAPI (`engine.py`) intercepts the JSON. It validates rules and cross-matches against the Pandas-loaded PaySim dataset. 
+3. **Genetics:** The `dna_engine.py` converts the rule failures into a unique Hex Fingerprint. 
+4. **Scoring:** The system computes the Risk Score (0-100) and commits the core entity to SQLite `DBTransaction`.
+5. **Blockchain Audit:** `main.py` calculates the SHA-256 block hash for the event and appends it forensically to `DBAuditChain`.
+6. **Frontend Reaction:** Next.js uses WebSockets/Polling to instantly ingest the data.
+   - The **Transaction Table** visually updates with forensic badges.
+   - The **Live Network Graph** pulls the new Nodes/Edges and draws physical connections.
+   - The **Audit Log** appends the block and the user can hit `Verify Chain` to validate database perfection.
 
 ---
 
 ## 🛠️ Technology Stack
-- **Languages**: Python (Logic), TypeScript (UI).
-- **Backend Framework**: FastAPI (High-performance API).
-- **Design**: Tailwind CSS (Premium Glassmorphism).
-- **Intelligence Source**: Kaggle Fraud Datasets (Logic modeling).
+- **Frontend**: Next.js 14, React 18, Tailwind CSS (Glassmorphism), `lucide-react`, `react-force-graph-2d`.
+- **Backend Architecture**: FastAPI (High-performance Async Python), Pandas (Data Analysis), SQLAlchemy (ORM).
+- **Data Persistence**: SQLite (`fraud_system.db`).
+- **Intelligence Source**: Kaggle PaySim Datasets.
 
 ---
 
-## 📖 How to Run
+## 📖 How to Run the Infrastructure
 
 ### Start the Intelligence Brain (Backend)
+Navigate to the `/backend` directory:
 ```bash
-python3 -m uvicorn backend.main:app --port 8000 --reload
+python3 -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
+*(Ensure `fraud_system.db` remains in the directory to preserve the DNA Registry and Blockchain historical memory).*
 
 ### Start the Visual Dashboard (Frontend)
+Run the React node server from the root directory:
 ```bash
 npm run dev
 ```
 
-### File Reference
-- `backend/main.py`: The Fraud Brain (The most important file for logic).
-- `src/components/fraud-details-panel.tsx`: The Forensic Investigation UI.
-- `src/components/fraud-dna-visualizer.tsx`: The Behavioral Fingerprint renderer.
-- `src/hooks/useTransactions.ts`: The real-time data bridge.
+### File Architecture Quick-Reference
+- `backend/main.py`: Core routing, Blockchain hashing, and Initialization.
+- `backend/engine.py`: Kaggle Dataset Pandas logic & detection rule models.
+- `backend/dna_engine.py`: Behavioral Byte mapping.
+- `backend/database.py`: Core SQLAlchemy Models (`DBTransaction`, `DBDNARegistry`, `DBAuditChain`).
+- `src/components/NetworkGraph.tsx`: Custom canvas-rendered Force Directed Graph.
+- `src/hooks/useTransactions.ts` & `useLiveGraph.ts`: Real-time data consumption hooks.

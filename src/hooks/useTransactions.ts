@@ -14,7 +14,7 @@ export function useTransactions() {
             const response = await fetch(`${API_BASE_URL}/transactions`);
             if (!response.ok) throw new Error('Failed to fetch transactions');
             const data = await response.json();
-            setTransactions(data.slice(0, MAX_DISPLAY));
+            setTransactions(data);
             setError(null);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Unknown error');
@@ -31,8 +31,13 @@ export function useTransactions() {
             if (!response.ok) throw new Error('Injection failed');
             const newTxs = await response.json();
             
-            // Prepend new transactions and limit to MAX_DISPLAY
-            setTransactions(prev => [...newTxs, ...prev].slice(0, MAX_DISPLAY));
+            // Prepend new transactions and limit to 50 (backend limit)
+            setTransactions(prev => {
+                const combined = [...newTxs, ...prev];
+                // Keep distinct objects by id just in case
+                const unique = Array.from(new Map(combined.map(item => [item.id, item])).values());
+                return unique.slice(0, 50);
+            });
             return newTxs;
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Injection error');

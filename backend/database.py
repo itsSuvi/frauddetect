@@ -39,7 +39,45 @@ class DBTransaction(Base):
     verified_signature_id = Column(String)
     fraud_dna_pattern = Column(String)
     fraud_dna_features = Column(Text) # Stored as comma-separated
-    dataset_match = Column(String)  # "PaySim Dataset" / "Rule Engine" / None
+    dataset_match = Column(String)
+    
+    # 8-Byte Behavioral DNA
+    dna_hex = Column(String)          # e.g., "a0ff3220c0b4dc60"
+    dna_pattern_name = Column(String) # e.g., "Liquidity Drain Wipe #001"
+
+
+class DBDNARegistry(Base):
+    """
+    Fraud DNA Pattern Registry — the AI's behavioral memory.
+    Stores unique fraud species discovered by the system.
+    """
+    __tablename__ = "fraud_dna_registry"
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    dna_hex = Column(String, unique=True, index=True)  # The representative DNA hex
+    pattern_name = Column(String)             # Auto-generated or manual name
+    occurrence_count = Column(Integer, default=1)
+    first_seen = Column(String)
+    last_seen = Column(String)
+    avg_amount = Column(Float, default=0.0)
+    dominant_type = Column(String)            # Most common transaction type for this pattern
+
+
+class DBAuditChain(Base):
+    """
+    Tamper-Proof Audit Blockchain Table.
+    Each block is cryptographically linked to the previous block via SHA-256.
+    """
+    __tablename__ = "audit_chain"
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    transaction_id = Column(String, index=True)
+    dna_code = Column(String)
+    risk_score = Column(Float)
+    current_hash = Column(String, unique=True)
+    previous_hash = Column(String)
+    timestamp = Column(String)
+
     
 def init_db():
     Base.metadata.create_all(bind=engine)

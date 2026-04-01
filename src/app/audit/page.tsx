@@ -13,15 +13,56 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 import { cn, formatDate, truncateHash } from "@/lib/utils";
-import { generateAuditLog, type AuditEntry } from "@/lib/mock-data";
+
+interface AuditBlock {
+    id: number;
+    transaction_id: string;
+    dna_code: string;
+    risk_score: number;
+    current_hash: string;
+    previous_hash: string;
+    timestamp: string;
+}
 
 export default function AuditPage() {
-    const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
-    const [selectedEntry, setSelectedEntry] = useState<AuditEntry | null>(null);
+    const [blocks, setBlocks] = useState<AuditBlock[]>([]);
+    const [selectedBlock, setSelectedBlock] = useState<AuditBlock | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>("All");
+    
+    const [verifyStatus, setVerifyStatus] = useState<"idle" | "verifying" | "verified" | "tampered">("idle");
+    const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+
+    const fetchChain = async () => {
+        try {
+            const res = await fetch("http://localhost:8000/audit/chain");
+            if (res.ok) setBlocks(await res.json());
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const runVerification = async () => {
+        setVerifyStatus("verifying");
+        try {
+            const res = await fetch("http://localhost:8000/audit/verify");
+            const data = await res.json();
+            if (data.status === "Verified") {
+                setVerifyStatus("verified");
+                setVerifyMessage(data.message);
+            } else {
+                setVerifyStatus("tampered");
+                setVerifyMessage(data.message);
+            }
+        } catch (e) {
+            console.error(e);
+            setVerifyStatus("idle");
+        }
+    };
 
     useEffect(() => {
-        setAuditEntries(generateAuditLog());
+        fetchChain();
+        const interval = setInterval(fetchChain, 5000);
+        return () => clearInterval(interval);
     }, []);
 
     const statusStyles: Record<string, string> = {
@@ -38,17 +79,29 @@ export default function AuditPage() {
         Escalated: <ArrowUpRight className="w-3 h-3" />,
     };
 
-    const filteredEntries =
+    const filteredBlocks =
         statusFilter === "All"
-            ? auditEntries
-            : auditEntries.filter((e) => e.status === statusFilter);
+            ? blocks
+            : blocks.filter((b) => {
+                if (statusFilter === "Flagged" && b.risk_score >= 80) return true;
+                if (statusFilter === "Reviewed" && b.risk_score >= 50 && b.risk_score < 80) return true;
+                if (statusFilter === "Cleared" && b.risk_score < 50) return true;
+                return false;
+            });
 
     const statusCounts = {
-        All: auditEntries.length,
-        Flagged: auditEntries.filter((e) => e.status === "Flagged").length,
-        Reviewed: auditEntries.filter((e) => e.status === "Reviewed").length,
-        Cleared: auditEntries.filter((e) => e.status === "Cleared").length,
-        Escalated: auditEntries.filter((e) => e.status === "Escalated").length,
+        All: blocks.length,
+        Flagged: blocks.filter((b) => b.risk_score >= 80).length,
+        Reviewed: blocks.filter((b) => b.risk_score >= 50 && b.risk_score < 80).length,
+        Cleared: blocks.filter((b) => b.risk_score < 50).length,
+        Escalated: 0, // Not explicitly tracked in simple ledger
+    };
+    
+    // Helper to get mapped status
+    const getBlockStatus = (risk: number) => {
+        if (risk >= 80) return "Flagged";
+        if (risk >= 50) return "Reviewed";
+        return "Cleared";
     };
 
     return (
@@ -60,20 +113,45 @@ export default function AuditPage() {
                         <Link2 className="w-5 h-5 text-cyan-400" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold text-white">Audit Logs</h1>
+                        <h1 className="text-2xl font-bold text-white">Trust Layer</h1>
                         <p className="text-sm text-slate-400 mt-0.5">
-                            Tamper-Proof Blockchain Audit Trail
+                            Tamper-Proof Audit Blockchain
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                    <Shield className="w-4 h-4 text-emerald-400" />
-                    <span className="text-xs text-emerald-400 font-medium">
-                        Blockchain Verified
+                
+                <button 
+                    onClick={runVerification}
+                    disabled={verifyStatus === "verifying"}
+                    className={cn(
+                        "flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all duration-300",
+                        verifyStatus === "verifying" ? "bg-purple-500/20 text-purple-400 border border-purple-500/30" :
+                        verifyStatus === "verified" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30" :
+                        verifyStatus === "tampered" ? "bg-red-500/20 text-red-500 border border-red-500/30 live-pulse box-shadow-red" :
+                        "bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10"
+                    )}
+                >
+                    <Shield className="w-4 h-4" />
+                    <span className="text-xs">
+                        {verifyStatus === "verifying" ? "Recalculating Hashes..." : 
+                         verifyStatus === "verified" ? "Chain Integrity Verified" :
+                         verifyStatus === "tampered" ? "Tampering Detected!" :
+                         "Verify Chain"}
                     </span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 live-pulse ml-1" />
-                </div>
+                    {verifyStatus === "verified" && <span className="w-2 h-2 rounded-full bg-emerald-400 ml-1" />}
+                </button>
             </div>
+            
+            {verifyMessage && (
+                <div className={cn(
+                    "glass-card p-3 animate-fade-in flex items-center gap-3",
+                    verifyStatus === "verified" ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-400" :
+                    "border-red-500/50 bg-red-500/10 text-red-500"
+                )}>
+                    {verifyStatus === "verified" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                    <p className="text-xs font-semibold">{verifyMessage}</p>
+                </div>
+            )}
 
             {/* Info banner */}
             <div className="glass-card p-4 border-cyan-500/20">
@@ -125,9 +203,11 @@ export default function AuditPage() {
                 <div className="absolute left-[22px] top-0 bottom-0 w-px bg-gradient-to-b from-purple-500/30 via-purple-500/10 to-transparent" />
 
                 <div className="space-y-3">
-                    {filteredEntries.map((entry, i) => (
+                    {filteredBlocks.map((block, i) => {
+                        const bStatus = getBlockStatus(block.risk_score);
+                        return (
                         <div
-                            key={entry.id}
+                            key={block.id}
                             className="relative flex gap-4 animate-fade-in"
                             style={{ animationDelay: `${i * 50}ms` }}
                         >
@@ -136,11 +216,9 @@ export default function AuditPage() {
                                 <div
                                     className={cn(
                                         "w-[14px] h-[14px] rounded-full border-2 mt-4 ml-[16px]",
-                                        entry.status === "Flagged"
+                                        bStatus === "Flagged"
                                             ? "bg-red-500/30 border-red-500"
-                                            : entry.status === "Escalated"
-                                                ? "bg-orange-500/30 border-orange-500"
-                                                : entry.status === "Reviewed"
+                                            : bStatus === "Reviewed"
                                                     ? "bg-blue-500/30 border-blue-500"
                                                     : "bg-emerald-500/30 border-emerald-500"
                                     )}
@@ -151,11 +229,11 @@ export default function AuditPage() {
                             <div
                                 className={cn(
                                     "flex-1 glass-card p-4 cursor-pointer",
-                                    selectedEntry?.id === entry.id && "border-purple-500/30"
+                                    selectedBlock?.id === block.id && "border-purple-500/30"
                                 )}
                                 onClick={() =>
-                                    setSelectedEntry(
-                                        selectedEntry?.id === entry.id ? null : entry
+                                    setSelectedBlock(
+                                        selectedBlock?.id === block.id ? null : block
                                     )
                                 }
                             >
@@ -165,66 +243,69 @@ export default function AuditPage() {
                                             <span
                                                 className={cn(
                                                     "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border",
-                                                    statusStyles[entry.status]
+                                                    statusStyles[bStatus]
                                                 )}
                                             >
-                                                {statusIcons[entry.status]}
-                                                {entry.status}
+                                                {statusIcons[bStatus]}
+                                                {bStatus}
                                             </span>
-                                            <span className="text-[10px] text-slate-500 font-mono">
-                                                {entry.id}
+                                            <span className="text-[10px] text-slate-500 font-mono font-bold">
+                                                BLOCK #{block.id}
                                             </span>
                                         </div>
                                         <p className="text-sm font-medium text-white mt-2">
-                                            {entry.event}
+                                            Forensic Record: {block.transaction_id}
                                         </p>
-                                        <p className="text-xs text-slate-500 mt-1">{entry.details}</p>
+                                        <p className="text-xs text-slate-400 mt-1">
+                                            Risk Score: <span className="font-bold text-white">{block.risk_score}</span> | DNA Code: <span className="font-mono text-xs">{block.dna_code}</span>
+                                        </p>
                                     </div>
                                     <div className="text-right flex-shrink-0">
                                         <p className="text-[10px] text-slate-500 flex items-center gap-1">
                                             <Clock className="w-3 h-3" />
-                                            {formatDate(entry.timestamp)}
+                                            {formatDate(block.timestamp)}
                                         </p>
-                                        <p className="text-[10px] text-slate-500 mt-1">{entry.actor}</p>
+                                        <p className="text-[10px] font-mono text-cyan-400 mt-1">{truncateHash(block.current_hash)}</p>
                                     </div>
                                 </div>
 
                                 {/* Expanded details */}
-                                {selectedEntry?.id === entry.id && (
+                                {selectedBlock?.id === block.id && (
                                     <div className="mt-4 pt-4 border-t border-white/5 space-y-3 animate-fade-in">
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <div className="bg-white/[0.02] rounded-lg p-3 border border-white/5">
+                                            <div className="bg-white/[0.02] rounded-lg p-3 border border-white/5 group hover:border-cyan-500/30 transition-colors">
                                                 <p className="text-[10px] text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
                                                     <Hash className="w-3 h-3" />
-                                                    Current Hash
+                                                    Current Block Hash
                                                 </p>
-                                                <p className="text-xs font-mono text-cyan-400 break-all">
-                                                    {truncateHash(entry.hash)}
+                                                <p className="text-xs font-mono text-cyan-400 break-all select-all">
+                                                    {block.current_hash}
                                                 </p>
                                             </div>
-                                            <div className="bg-white/[0.02] rounded-lg p-3 border border-white/5">
+                                            <div className="bg-white/[0.02] rounded-lg p-3 border border-white/5 group hover:border-purple-500/30 transition-colors">
                                                 <p className="text-[10px] text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
                                                     <Link2 className="w-3 h-3" />
-                                                    Previous Hash
+                                                    Previous Block Hash
                                                 </p>
-                                                <p className="text-xs font-mono text-purple-400 break-all">
-                                                    {truncateHash(entry.previousHash)}
+                                                <p className="text-xs font-mono text-purple-400 break-all select-all">
+                                                    {block.previous_hash}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 text-[10px] text-emerald-400 bg-emerald-500/5 rounded-lg p-2 border border-emerald-500/10">
                                             <Shield className="w-3 h-3" />
-                                            Integrity verified — Hash chain intact
+                                            Mathematically unalterable record stored via SHA-256
                                         </div>
                                     </div>
                                 )}
                             </div>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
 
-            {filteredEntries.length === 0 && (
+            {filteredBlocks.length === 0 && (
                 <div className="py-16 text-center glass-card">
                     <RotateCcw className="w-8 h-8 text-slate-600 mx-auto mb-3" />
                     <p className="text-sm text-slate-500">No audit entries found</p>

@@ -2,7 +2,10 @@ from pydantic import BaseModel
 from typing import List, Optional
 
 class FraudDNA(BaseModel):
-    pattern: str
+    pattern: str                 # The category (e.g., "Liquidity Drain Pattern")
+    dna_pattern_name: Optional[str] = None # The specific memory registry name
+    dna_hex: Optional[str] = None          # Visual hex representation
+    bytes: List[int] = []                  # The actual 8-byte fingerprint [b1..b8]
     score: float
     features: List[str]
     hash: str

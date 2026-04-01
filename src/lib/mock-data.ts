@@ -1,5 +1,8 @@
 export interface FraudDNA {
     pattern: string;
+    dna_pattern_name?: string;
+    dna_hex?: string;
+    bytes?: number[];
     score: number;
     features: string[];
     hash: string;

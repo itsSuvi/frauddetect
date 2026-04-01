@@ -4,6 +4,7 @@ import csv
 import os
 from typing import List, Tuple, Optional, Dict
 from models import TransactionCreate, TransactionResponse, FraudDNA
+from dna_engine import generate_dna, dna_to_hex
 
 
 # ─── Dataset Matcher (PaySim Cross-Reference) ────────────────────────────────
@@ -109,8 +110,11 @@ def process_transaction(tx: TransactionCreate, tx_id: str, timestamp: str) -> Tr
     # ━━━ LAYER 1: Dataset Cross-Reference ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     match = dataset_matcher.find_closest_match(tx)
 
+    dataset_similarity = 0.0
+
     if match:
         similarity = match["similarity"]
+        dataset_similarity = similarity
         is_fraud = match["isFraud"] == 1
         dataset_match_source = "PaySim Dataset"
 
@@ -177,6 +181,19 @@ def process_transaction(tx: TransactionCreate, tx_id: str, timestamp: str) -> Tr
 
     risk_score = min(100, risk_score)
 
+    # Generate 8-Byte Behavioral DNA
+    dna_bytes = generate_dna(
+        amount=tx.amount,
+        old_balance=tx.oldbalanceOrg,
+        new_balance=tx.newbalanceOrig,
+        tx_type=tx.type or "TRANSFER",
+        risk_score=risk_score,
+        num_flag_reasons=len(flag_reasons),
+        dataset_similarity=dataset_similarity,
+        timestamp=timestamp
+    )
+    dna_hex_str = dna_to_hex(dna_bytes)
+
     # Generate DNA Pattern & Hash
     final_dna = None
     sig_id = None
@@ -187,6 +204,9 @@ def process_transaction(tx: TransactionCreate, tx_id: str, timestamp: str) -> Tr
 
         final_dna = FraudDNA(
             pattern=pattern,
+            dna_pattern_name=None, # Will be set by main.py
+            dna_hex=dna_hex_str,
+            bytes=dna_bytes,
             score=float(risk_score),
             features=list(set(dna_features + ["Blockchain verified"])),
             hash=sig_id
