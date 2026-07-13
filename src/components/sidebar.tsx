@@ -32,7 +32,7 @@ const navItems = [
         icon: Share2,
     },
     {
-        label: "Audit Logs",
+        label: "Convex Audit Logs",
         href: "/audit",
         icon: ScrollText,
     },
@@ -52,7 +52,7 @@ export default function Sidebar() {
                     </div>
                     <div>
                         <h1 className="text-lg font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-                            FraudGuard
+                            SentinelQ
                         </h1>
                         <p className="text-[10px] text-slate-500 tracking-widest uppercase">
                             AI Detection Platform
@@ -65,7 +65,7 @@ export default function Sidebar() {
             <div className="px-5 py-4">
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
                     <Activity className="w-3.5 h-3.5 text-emerald-400 live-pulse" />
-                    <span className="text-xs text-emerald-400 font-medium">System Active</span>
+                    <span className="text-xs text-emerald-400 font-medium">Powered by Convex</span>
                     <span className="ml-auto w-2 h-2 rounded-full bg-emerald-400 live-pulse" />
                 </div>
             </div>
@@ -106,8 +106,8 @@ export default function Sidebar() {
 
             {/* Footer */}
             <div className="p-4 mx-3 mb-4 rounded-xl bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-purple-500/10">
-                <p className="text-xs font-medium text-slate-300">Cookie Byte</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">SparkHack 2026</p>
+                <p className="text-xs font-medium text-slate-300">Team Sapphire</p>
+                <p className="text-[10px] text-slate-500 mt-0.5">Cognitive Chaos 2026</p>
                 <p className="text-[10px] text-slate-500">v1.0.0 — Prototype</p>
             </div>
         </div>

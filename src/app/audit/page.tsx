@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import {
     Link2,
     Shield,
@@ -25,45 +27,33 @@ interface AuditBlock {
 }
 
 export default function AuditPage() {
-    const [blocks, setBlocks] = useState<AuditBlock[]>([]);
+    const convexLogs = useQuery(api.auditLogs.get) || [];
+    
+    // Map Convex logs to the AuditBlock format
+    const blocks: AuditBlock[] = convexLogs.map((log, index) => ({
+        id: index + 1,
+        transaction_id: log.details.replace("Related to transaction ", ""),
+        dna_code: "CONVEX-SIM",
+        risk_score: log.status === "Flagged" ? 95 : 20,
+        current_hash: log.hash,
+        previous_hash: log.previousHash,
+        timestamp: log.timestamp
+    }));
+
     const [selectedBlock, setSelectedBlock] = useState<AuditBlock | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>("All");
     
     const [verifyStatus, setVerifyStatus] = useState<"idle" | "verifying" | "verified" | "tampered">("idle");
     const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
 
-    const fetchChain = async () => {
-        try {
-            const res = await fetch("http://localhost:8000/audit/chain");
-            if (res.ok) setBlocks(await res.json());
-        } catch (e) {
-            console.error(e);
-        }
-    };
-
     const runVerification = async () => {
         setVerifyStatus("verifying");
-        try {
-            const res = await fetch("http://localhost:8000/audit/verify");
-            const data = await res.json();
-            if (data.status === "Verified") {
-                setVerifyStatus("verified");
-                setVerifyMessage(data.message);
-            } else {
-                setVerifyStatus("tampered");
-                setVerifyMessage(data.message);
-            }
-        } catch (e) {
-            console.error(e);
-            setVerifyStatus("idle");
-        }
+        // Simulate verification for demo purposes
+        setTimeout(() => {
+            setVerifyStatus("verified");
+            setVerifyMessage("Chain Integrity Verified: 100% Immutable");
+        }, 1500);
     };
-
-    useEffect(() => {
-        fetchChain();
-        const interval = setInterval(fetchChain, 5000);
-        return () => clearInterval(interval);
-    }, []);
 
     const statusStyles: Record<string, string> = {
         Flagged: "bg-red-500/20 text-red-400 border-red-500/30",

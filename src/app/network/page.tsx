@@ -2,19 +2,15 @@
 
 import React from "react";
 import {
-    ZoomIn,
-    ZoomOut,
-    Maximize2,
     AlertTriangle,
     Info,
 } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
 import { useLiveGraph } from "@/hooks/useLiveGraph";
 import NetworkGraph from "@/components/NetworkGraph";
 import { Map as MapIcon, Orbit } from "lucide-react";
 
 export default function NetworkGraphPage() {
-    const { graphData, isLoading } = useLiveGraph(3000); // Polling every 3s
+    const { graphData } = useLiveGraph(); // Polling every 3s
     const [mapMode, setMapMode] = React.useState(false);
 
     const nodes = graphData.nodes || [];

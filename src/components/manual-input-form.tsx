@@ -12,7 +12,9 @@ import {
     Loader2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
+
+import { useMutation } from "convex/react";
+import { api } from "../../convex/_generated/api";
 
 interface ManualInputFormProps {
     onSuccess: () => void;
@@ -22,13 +24,17 @@ export default function ManualInputForm({ onSuccess }: ManualInputFormProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAttacking, setIsAttacking] = useState(false);
+    
+    const addTransaction = useMutation(api.transactions.add);
+    const simulateFraud = useMutation(api.transactions.simulateFraud);
+
     const [formData, setFormData] = useState({
         amount: "",
         sender: "",
         senderAccount: "ACC-MANUAL",
         receiver: "",
         receiverAccount: "ACC-RECEIVE",
-        type: "TRANSFER",
+        type: "TRANSFER" as "TRANSFER" | "CASH_OUT" | "CASH_IN" | "PAYMENT" | "DEBIT",
         oldbalanceOrg: "",
         newbalanceOrig: "",
         oldbalanceDest: "0",
@@ -39,22 +45,12 @@ export default function ManualInputForm({ onSuccess }: ManualInputFormProps) {
         e.preventDefault();
         setIsSubmitting(true);
         try {
-            const response = await fetch("http://localhost:8000/transaction", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    ...formData,
-                    amount: parseFloat(formData.amount),
-                    oldbalanceOrg: parseFloat(formData.oldbalanceOrg || "0"),
-                    newbalanceOrig: parseFloat(formData.newbalanceOrig || "0"),
-                    oldbalanceDest: parseFloat(formData.oldbalanceDest || "0"),
-                    newbalanceDest: parseFloat(formData.newbalanceDest || "0")
-                }),
+            await addTransaction({
+                ...formData,
+                amount: parseFloat(formData.amount),
             });
-            if (response.ok) {
-                setIsOpen(false);
-                onSuccess();
-            }
+            setIsOpen(false);
+            onSuccess();
         } catch (error) {
             console.error("Submission failed", error);
         } finally {
@@ -65,13 +61,8 @@ export default function ManualInputForm({ onSuccess }: ManualInputFormProps) {
     const triggerAttack = async () => {
         setIsAttacking(true);
         try {
-            const response = await fetch("http://localhost:8000/simulate-attack", {
-                method: "POST"
-            });
-            if (response.ok) {
-                onSuccess();
-                // Play some dramatic sound or effect if needed
-            }
+            await simulateFraud();
+            onSuccess();
         } catch (error) {
             console.error("Attack failed", error);
         } finally {

@@ -1,66 +1,29 @@
-import { useState, useEffect, useCallback } from 'react';
-import type { Transaction } from '@/lib/mock-data';
-
-const API_BASE_URL = 'http://localhost:8000';
-const MAX_DISPLAY = 12;
+import { useQuery, useMutation } from "convex/react";
+import { api } from "../../convex/_generated/api";
 
 export function useTransactions() {
-    const [transactions, setTransactions] = useState<Transaction[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const transactions = useQuery(api.transactions.get) || [];
+    const simulateFraud = useMutation(api.transactions.simulateFraud);
 
-    const fetchTransactions = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/transactions`);
-            if (!response.ok) throw new Error('Failed to fetch transactions');
-            const data = await response.json();
-            setTransactions(data);
-            setError(null);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Unknown error');
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
+    const isLoading = transactions === undefined;
+    const error = null;
 
     const injectScenario = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/inject-scenario`, {
-                method: 'POST',
-            });
-            if (!response.ok) throw new Error('Injection failed');
-            const newTxs = await response.json();
-            
-            // Prepend new transactions and limit to 50 (backend limit)
-            setTransactions(prev => {
-                const combined = [...newTxs, ...prev];
-                // Keep distinct objects by id just in case
-                const unique = Array.from(new Map(combined.map(item => [item.id, item])).values());
-                return unique.slice(0, 50);
-            });
-            return newTxs;
+            await simulateFraud();
+            return []; // Return empty array or new Tx id if needed
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Injection error');
+            console.error("Injection error:", err);
             return [];
         }
     };
-
-    // Initial fetch
-    useEffect(() => {
-        fetchTransactions();
-    }, [fetchTransactions]);
-
-    // Polling every 5 seconds for "Live Monitoring" feel
-    useEffect(() => {
-        const interval = setInterval(fetchTransactions, 5000);
-        return () => clearInterval(interval);
-    }, [fetchTransactions]);
 
     return {
         transactions,
         isLoading,
         error,
         injectScenario,
-        refreshTransactions: fetchTransactions,
+        refreshTransactions: () => {}, // No-op as Convex is realtime
+        triggerSimulation: injectScenario // Alias for injectScenario if used
     };
 }

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useRef, useEffect, useState } from "react";
@@ -177,7 +178,7 @@ export default function NetworkGraph({ data, mapMode = false }: NetworkGraphProp
     }, []);
 
     // Draw Map Background
-    const drawBackground = React.useCallback((ctx: CanvasRenderingContext2D, globalScale: number) => {
+    const drawBackground = React.useCallback((ctx: CanvasRenderingContext2D) => {
         if (!mapMode || !mapImg) return;
         const mapW = 400; 
         const mapH = 450;

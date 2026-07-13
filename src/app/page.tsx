@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -26,18 +26,15 @@ import {
   Bar,
 } from "recharts";
 import {
-  generateTransactions,
   generateTransactionVolumeData,
   generateRiskDistribution,
   generateHourlyActivity,
-  generateNewFraudTransaction,
-  type Transaction,
 } from "@/lib/mock-data";
 import { useTransactions } from "@/hooks/useTransactions";
 import { formatCurrency, getRiskBgColor } from "@/lib/utils";
 
 export default function DashboardPage() {
-  const { transactions, isLoading, triggerSimulation } = useTransactions();
+  const { transactions, triggerSimulation } = useTransactions();
   const [volumeData, setVolumeData] = useState(generateTransactionVolumeData());
   const [riskDist] = useState(generateRiskDistribution());
   const [hourlyData] = useState(generateHourlyActivity());
